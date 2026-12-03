@@ -1,0 +1,23 @@
+name: CI Pipeline (Times Engenharia)
+permissions:
+  contents: write
+  actions: write
+  # Obrigatório para OIDC no workflow reutilizável do router (AWS Secrets Manager).
+  id-token: write
+  # Permite fazer o upload do arquivo SARIF para a aba Security
+  security-events: write
+on:
+  push:
+    branches:
+      - '**'
+    paths-ignore:
+      - '.github/**'
+  workflow_dispatch:
+
+jobs:
+  main-governance-trigger:
+    uses: Porto-DevSecOps-Core/ghe-workflow-router/.github/workflows/router_ci.yml@master
+    with:
+      properties: ${{ toJson(github.event.repository.custom_properties) }}
+      repo_vars: ${{ toJson(vars) }}
+    secrets: inherit

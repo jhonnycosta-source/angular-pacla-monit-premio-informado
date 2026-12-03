@@ -1,0 +1,17 @@
+name: Trigger Jenkins via GitLab Webhook
+on:
+  push:
+    paths-ignore:
+      - '.github/**'
+  pull_request:
+    paths-ignore:
+      - '.github/**'
+
+jobs:
+  jenkins-do-trigger:
+    uses: Porto-DevSecOps-Core/ghe-workflow-jenkins-trigger/.github/workflows/jenkins-trigger.yml@master
+    with:
+      properties: '${{ toJson(github.event.repository.custom_properties) }}'
+      repo_vars: '${{ toJson(vars) }}'
+      custom_runner: ${{ needs.jenkins-debug-context.outputs.custom_runner }}
+    secrets: inherit

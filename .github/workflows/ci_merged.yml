@@ -1,0 +1,30 @@
+name: CI Merged Pipeline (Times Engenharia)
+
+permissions:
+  contents: write
+  pull-requests: read
+  actions: write
+  # Obrigatório para OIDC no workflow reutilizável do router (AWS Secrets Manager).
+  id-token: write
+  # Permite fazer o upload do arquivo SARIF para a aba Security
+  security-events: write
+on:
+  pull_request:
+    types: [closed]
+    branches:
+      - master
+      - staging
+      - developer
+    paths-ignore:
+      - '.github/**'
+
+jobs:
+  main-governance-merged-trigger:
+    if: >
+      github.event.pull_request.merged == true &&
+      contains(fromJson('["master","staging","developer"]'), github.event.pull_request.base.ref)
+    uses: Porto-DevSecOps-Core/ghe-workflow-router/.github/workflows/router_ci_merged.yml@master
+    with:
+      properties: ${{ toJson(github.event.repository.custom_properties) }}
+      repo_vars: ${{ toJson(vars) }}
+    secrets: inherit

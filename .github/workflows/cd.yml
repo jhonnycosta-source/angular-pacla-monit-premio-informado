@@ -1,0 +1,49 @@
+name: CD Pipeline (Times Engenharia)
+
+permissions:
+  # Necessario para promover a GitHub Release apos deploy bem-sucedido.
+  contents: write
+  # Necessario para consultar artifacts/actions no workflow reutilizavel.
+  actions: read
+  # Obrigatorio para OIDC no workflow reutilizavel do router (AWS Secrets Manager/SQS).
+  id-token: write
+
+on:
+  workflow_dispatch:
+    inputs:
+      numero_rdm:
+        description: 'Numero da RDM (usar somente quando o payload_techstore indicar grupo_execucao prd)'
+        required: false
+        type: string
+      codigo_componente_job_ts:
+        description: 'Código do registro do ComponenteJob do Techstore (usar somente quando o payload_techstore indicar grupo_execucao prd)'
+        required: false
+        type: string
+      tag:
+        description: 'Tag do projeto Referência da solicitação de deploy'
+        required: true
+        type: string
+      acao:
+        description: 'Acao a ser executada'
+        required: true
+        type: choice
+        options:
+          - deploy
+          - rollback
+      payload_techstore:
+        description: 'Payload JSON recebido do TechStore'
+        required: true
+        type: string
+
+jobs:
+  main-governance-cd-trigger:
+    uses: Porto-DevSecOps-Core/ghe-workflow-router/.github/workflows/router_cd.yml@master
+    with:
+      properties: ${{ toJson(github.event.repository.custom_properties) }}
+      repo_vars: ${{ toJson(vars) }}
+      numero_rdm: ${{ inputs.numero_rdm }}
+      codigo_componente_job_ts: ${{ inputs.codigo_componente_job_ts }}
+      tag: ${{ inputs.tag }}
+      acao: ${{ inputs.acao }}
+      payload_techstore: ${{ inputs.payload_techstore }}
+    secrets: inherit
