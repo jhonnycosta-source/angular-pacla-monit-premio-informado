@@ -1,0 +1,13 @@
+.footer {
+  display: flex;
+  flex-shrink: 0;
+  background: #000;
+  align-items: center;
+  justify-content: center;
+}
+
+p {
+  color: #FFF;
+  font-weight: 600;
+  font-size: 16px;
+}

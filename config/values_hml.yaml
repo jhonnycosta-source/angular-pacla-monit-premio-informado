@@ -1,0 +1,30 @@
+#https://portoseguro.atlassian.net/wiki/spaces/CPE/pages/977600515/MA+-+Configura+o+do+arquivo+de+Values
+appFramework: angular
+
+ingress:
+  enabled: true
+  contextURL: /angular-pacla-monit-premio-informado
+  host: ""
+
+namespace: auto-cota
+containerPort: 8080
+
+hpa:
+  enabled: true
+  enableMemory: false
+  enableCpu: true
+  minReplicas: 2
+  maxReplicas: 3
+  targetMemoryUtilizationPercentage: 85
+  targetCpuUtilizationPercentage: 85
+
+resources:
+  cpu: 50m
+  memory: 200Mi
+
+# Habilita ou não as secrets que são "puxadas" através do Backstage
+enable_secrets: false
+
+configmap:
+# Atenção: Não remover essa propriedade
+ profile: "hml"
