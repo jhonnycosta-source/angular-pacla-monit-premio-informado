@@ -1,0 +1,932 @@
+openapi: 3.0.4
+info:
+  description: Alteração, consulta e histórico de prêmio informado das coberturas de uma oferta BFF
+  version: 1.0.0
+  title: Prêmio Informado
+servers:
+  - url: '{protocol}://localhost:8081/{basepath}'
+    variables:
+      basepath:
+        enum:
+          - 'v1'
+        default: 'v1'
+      protocol:
+        enum:
+          - 'http'
+          - 'https'
+        default: http
+  - url: '{protocol}://auto-cota-tst.apps.autoen01.tst.platform.porto/{basepath}'
+    variables:
+      basepath:
+        enum:
+          - 'sboot-auto-cota-premio-informado/v1'
+        default: 'sboot-auto-cota-premio-informado/v1'
+      protocol:
+        enum:
+          - 'http'
+          - 'https'
+        default: https
+  - url: '{protocol}://auto-cota-dev.apps.ocpnpr.portoseguro.brasil/{basepath}'
+    variables:
+      basepath:
+        enum:
+          - 'sboot-auto-cota-premio-informado/v1'
+        default: 'sboot-auto-cota-premio-informado/v1'
+      protocol:
+        enum:
+          - 'http'
+          - 'https'
+        default: https
+tags:
+  - name: Premios
+    description: Alteração de prêmio informado
+  - name: PremioInformado
+    description: Consulta de prêmio informado
+  - name: CotacoesAlteradas
+    description: Consulta de cotações alteradas
+  - name: AlteracoesCotacao
+    description: Histórico de alterações de prêmio informado da cotação
+  - name: PainelConsultas
+    description: Painel de consultas de prêmio informado
+paths:
+  /ofertas/{numeroCotacao}-{versaoCotacao}-{numeroOrcamento}/premios:
+    put:
+      tags:
+        - Premios
+      operationId: alterarPremio
+      summary: Altera os prêmios informados das coberturas
+      security:
+        - bearerAuth: []
+        - oAuth2: []
+      parameters:
+        - name: numeroCotacao
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: versaoCotacao
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+        - name: numeroOrcamento
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlteracaoPremioRequest"
+      responses:
+        "200":
+          description: Prêmio aplicado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlteracaoPremioResponse"
+        "400":
+          description: Payload inválido
+        "404":
+          description: Funcionalidade indisponível
+  /ofertas/{numeroCotacao}-{versaoCotacao}-{numeroOrcamento}/premio-informado:
+    get:
+      tags:
+        - PremioInformado
+      operationId: consultarPremioInformado
+      summary: Consulta o prêmio informado aplicado na oferta
+      security:
+        - bearerAuth: []
+        - oAuth2: []
+      parameters:
+        - name: numeroCotacao
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: versaoCotacao
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+        - name: numeroOrcamento
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int32
+      responses:
+        "200":
+          description: Prêmio informado aplicado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsultaPremioInformadoResponse"
+        "204":
+          description: Nenhum prêmio informado registrado para a oferta
+        "401":
+          description: Não autenticado
+        "403":
+          description: Acesso negado
+        "404":
+          description: Funcionalidade indisponível
+  /cotacoes-alteradas:
+    get:
+      tags:
+        - CotacoesAlteradas
+      operationId: consultarCotacoesAlteradas
+      summary: Consulta paginada de cotações com movimentação de prêmio informado
+      parameters:
+        - name: dataInicio
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: dataFim
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: numeroCotacao
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+        - name: susep
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: situacao
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/SituacaoCotacaoAlterada"
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            default: 1
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 200
+            default: 10
+      responses:
+        "200":
+          description: Página de cotações alteradas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CotacoesAlteradasPaginadoResponse"
+              example:
+                metadata:
+                  pageNumber: 1
+                  size: 1
+                  totalPages: 1
+                  totalElements: 1
+                data:
+                  - numeroCotacao: 2001305716
+                    susep: COL10J
+                    ultimoAnalista: F0105873
+                    ultimaMovimentacao: "2026-11-25T15:00:00Z"
+                    situacao: ATIVA
+                    quantidadeMovimentacoes: 2
+                    nomeOferta: Porto
+                    premioTotalTarifado: 100.00
+                    premioTotalInformado: 80.00
+                    desconto: 20.00
+        "400":
+          description: Período ausente, inválido, acima de 12 meses ou situação inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErroResponse"
+              example:
+                status: 400
+                type: urn:erro-cliente:dados-invalidos
+                title: Dados inválidos.
+                detail: dataInicio e dataFim são obrigatórios e o intervalo não pode passar de 12 meses.
+                timestamp: "2026-11-26T15:00:00.000-03:00"
+                userMessage: dataInicio e dataFim são obrigatórios e o intervalo não pode passar de 12 meses.
+                errorId: "000.102.001"
+                traceId: 4bdae830e1fa032e5543ebc408c0ad75
+        "401":
+          description: Não autenticado
+        "403":
+          description: Acesso negado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErroResponse"
+              example:
+                status: 403
+                type: urn:seguranca:acesso-negado
+                title: Acesso negado
+                detail: Usuário não possui perfil para executar esta ação.
+                timestamp: "2026-11-26T15:00:00.000-03:00"
+                userMessage: Usuário não possui perfil para executar esta ação.
+                errorId: "000.100.001"
+                traceId: 4bdae830e1fa032e5543ebc408c0ad75
+        "404":
+          description: Funcionalidade indisponível
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErroResponse"
+              example:
+                status: 404
+                type: urn:erro-cliente:recurso-nao-encontrado
+                title: Funcionalidade indisponível
+                detail: Funcionalidade indisponível
+                timestamp: "2026-11-26T15:00:00.000-03:00"
+                userMessage: Funcionalidade indisponível
+                errorId: "000.104.001"
+                traceId: 4bdae830e1fa032e5543ebc408c0ad75
+  /cotacoes/{numeroCotacao}/alteracoes:
+    get:
+      tags:
+        - AlteracoesCotacao
+      operationId: listarAlteracoesCotacao
+      summary: Lista o histórico de alterações de prêmio informado da cotação
+      description: >-
+        Retorna o conjunto completo de registros de prêmio informado vinculados à cotação,
+        ordenados de forma decrescente por dataMovimento, sem filtro de período.
+        Requer perfil Automovel.NovaPlataforma.Calculo.PerfilInterno.
+        Quando o usuário possui esse perfil, a consulta é isolada pela matrícula do usuário
+        (matriculaAnalista). Se existirem registros vinculados a outro analista, deve ser
+        lançada exceção de negócio bloqueando a exposição dos dados.
+      security:
+        - bearerAuth: []
+        - oAuth2: []
+      parameters:
+        - name: numeroCotacao
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: >-
+            Histórico de alterações retornado com sucesso. Lista vazia quando a cotação
+            não possui registros de prêmio informado.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AlteracaoPremioInformadoResponse"
+        "401":
+          description: Não autenticado
+        "403":
+          description: >-
+            Acesso negado — usuário sem perfil de analista interno ou tentativa de
+            consulta a registros de outro analista
+        "404":
+          description: Funcionalidade indisponível
+  /cotacoes/alteracoes/painel:
+    get:
+      tags:
+        - PainelConsultas
+      operationId: consultarPainelAlteracoes
+      summary: Consulta o painel de prêmio informado
+      description: >-
+        Estrutura inicial do painel de consultas de prêmio informado.
+        dataInicio e dataFim são obrigatórios e o intervalo entre eles é de no máximo 12 meses.
+        numeroCotacao, susep, situacao e matriculaAnalista são opcionais.
+      security:
+        - bearerAuth: []
+        - oAuth2: []
+      parameters:
+        - name: dataInicio
+          in: query
+          required: true
+          description: Data inicial do período. Intervalo máximo de 12 meses em relação a dataFim.
+          schema:
+            type: string
+            format: date
+        - name: dataFim
+          in: query
+          required: true
+          description: Data final do período. Intervalo máximo de 12 meses em relação a dataInicio.
+          schema:
+            type: string
+            format: date
+        - name: numeroCotacao
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+        - name: susep
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: situacao
+          in: query
+          required: false
+          description: ATIVA ou DESCARTADA
+          schema:
+            $ref: "#/components/schemas/SituacaoPremioInformado"
+        - name: matriculaAnalista
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Painel de consultas retornado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PainelAlteracoesResponse"
+        "400":
+          description: dataInicio ou dataFim ausente, ou intervalo superior a 12 meses
+        "401":
+          description: Não autenticado
+        "403":
+          description: Acesso negado
+        "404":
+          description: Funcionalidade indisponível
+components:
+  securitySchemes:
+    oAuth2:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://sso-interno.authcorp.dev.awsporto/auth/realms/addev/protocol/openid-connect/token
+          scopes:
+            profile: profile
+            openid: openid
+            roles_ad_groups: roles_ad_groups
+            email: email
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    MotivoPremioInformado:
+      type: string
+      enum:
+        - AJUSTE_COMERCIAL
+        - RETENCAO_CLIENTE
+        - CONCORRENCIA
+        - CORRECAO_CALCULO
+        - OUTROS
+    MarcaPremioInformado:
+      type: integer
+      format: int32
+      description: "Código da marca: 1001 - Porto, 1002 - Azul, 1003 - Itaú, 1004 - Mitsui"
+      enum:
+        - 1001
+        - 1002
+        - 1003
+        - 1004
+      x-enum-varnames:
+        - PORTO
+        - AZUL
+        - ITAU
+        - MITSUI
+    SituacaoAlteracao:
+      type: string
+      description: Situação da alteração de prêmio informado
+      enum:
+        - PENDENTE
+        - APLICADA
+        - FALHA
+    SituacaoPremioInformado:
+      type: string
+      description: Situação da oferta com prêmio informado
+      enum:
+        - ATIVA
+        - DESCARTADA
+    TipoPremioInformado:
+      type: string
+      description: Tipo do registro de prêmio informado
+      enum:
+        - PREMIO_INFORMADO
+        - FLEXIBILIZACAO
+    MotivoDescarte:
+      type: string
+      description: Motivo do descarte do prêmio informado
+      enum:
+        - RECALCULO
+    CoberturaPremioInformado:
+      type: object
+      required:
+        - numeroItem
+        - codigoCobertura
+        - valorPremioAnterior
+        - valorPremioInformado
+      properties:
+        numeroItem:
+          type: integer
+          format: int32
+        codigoCobertura:
+          type: integer
+          format: int32
+        nome:
+          type: string
+        valorPremioAnterior:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+        valorPremioInformado:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+          maximum: 99999999.99
+        valorPremioTotalAtual:
+          type: number
+    AlteracaoPremioRequest:
+      type: object
+      required:
+        - susep
+        - motivo
+        - justificativa
+        - coberturas
+      properties:
+        susep:
+          type: string
+          minLength: 1
+        codigoMarca:
+          $ref: "#/components/schemas/MarcaPremioInformado"
+        motivo:
+          $ref: "#/components/schemas/MotivoPremioInformado"
+        justificativa:
+          type: string
+          minLength: 15
+          maxLength: 500
+        coberturas:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/CoberturaPremioInformado"
+    ItemPremioInformadoResponse:
+      type: object
+      properties:
+        numeroItem:
+          type: integer
+          format: int32
+        codigoCobertura:
+          type: integer
+          format: int32
+        nome:
+          type: string
+        valorPremioAnterior:
+          type: number
+        valorPremioInformado:
+          type: number
+        valorPremioTotalAtual:
+          type: number
+    HistoricoPremioInformadoResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        situacao:
+          type: string
+        codigoMotivo:
+          type: integer
+          format: int32
+        justificativa:
+          type: string
+        susep:
+          type: string
+        matriculaAnalista:
+          type: string
+        dataInformado:
+          type: string
+          format: date-time
+        itens:
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemPremioInformadoResponse"
+    AlteracaoPremioResponse:
+      type: object
+      properties:
+        orcamento:
+          type: object
+          additionalProperties: true
+        historico:
+          $ref: "#/components/schemas/HistoricoPremioInformadoResponse"
+    ItemConsultaPremioInformadoResponse:
+      type: object
+      properties:
+        numeroItem:
+          type: integer
+          format: int32
+        codCobertura:
+          type: integer
+          format: int32
+        valorPremioAntigo:
+          type: number
+        valorPremioInformado:
+          type: number
+        valorPremioTotalAtual:
+          type: number
+    ConsultaPremioInformadoResponse:
+      type: object
+      properties:
+        numeroCotacao:
+          type: integer
+          format: int64
+        versaoCotacao:
+          type: integer
+          format: int32
+        numeroOrcamento:
+          type: integer
+          format: int32
+        codEmpresa:
+          type: integer
+          format: int32
+        susep:
+          type: string
+        codigoMarca:
+          $ref: "#/components/schemas/MarcaPremioInformado"
+        nomeOferta:
+          type: string
+        codMotivo:
+          $ref: "#/components/schemas/MotivoPremioInformado"
+        justificativa:
+          type: string
+        status:
+          type: string
+        itens:
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemConsultaPremioInformadoResponse"
+    ErroResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          format: int32
+        type:
+          type: string
+        title:
+          type: string
+        detail:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        userMessage:
+          type: string
+        errorId:
+          type: string
+        traceId:
+          type: string
+    SituacaoCotacaoAlterada:
+      type: string
+      enum:
+        - ATIVA
+        - DESCARTADA
+    MetadadosPaginacao:
+      type: object
+      properties:
+        pageNumber:
+          type: integer
+          format: int32
+          minimum: 1
+          example: 1
+        size:
+          type: integer
+          format: int32
+          example: 1
+        totalPages:
+          type: integer
+          format: int32
+          minimum: 0
+          example: 1
+        totalElements:
+          type: integer
+          format: int64
+          minimum: 0
+          example: 1
+    CotacaoAlteradaItem:
+      type: object
+      properties:
+        numeroCotacao:
+          type: integer
+          format: int64
+          example: 2001305716
+        susep:
+          type: string
+          example: COL10J
+        ultimoAnalista:
+          type: string
+          example: F0105873
+        ultimaMovimentacao:
+          type: string
+          format: date-time
+          example: "2026-11-25T15:00:00Z"
+        situacao:
+          $ref: "#/components/schemas/SituacaoCotacaoAlterada"
+        quantidadeMovimentacoes:
+          type: integer
+          format: int32
+          example: 2
+        nomeOferta:
+          type: string
+          example: Porto
+        premioTotalTarifado:
+          type: number
+          example: 100.00
+        premioTotalInformado:
+          type: number
+          example: 80.00
+        desconto:
+          type: number
+          example: 20.00
+    CotacoesAlteradasPaginadoResponse:
+      type: object
+      properties:
+        metadata:
+          $ref: "#/components/schemas/MetadadosPaginacao"
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CotacaoAlteradaItem"
+    ItemAlteracaoHistorico:
+      type: object
+      description: Item/cobertura persistido no histórico de alteração
+      properties:
+        numeroItem:
+          type: integer
+          format: int32
+        codigoCobertura:
+          type: integer
+          format: int32
+        nome:
+          type: string
+        valorPremioTarifado:
+          type: number
+        valorPremioInformado:
+          type: number
+        valorPremioTotalAtual:
+          type: number
+    ResponsavelDescarte:
+      type: object
+      description: Responsável pelo descarte do prêmio informado
+      properties:
+        matricula:
+          type: string
+        perfil:
+          type: string
+    DescarteAlteracao:
+      type: object
+      description: Dados de descarte do registro de prêmio informado
+      properties:
+        motivoDescarte:
+          $ref: "#/components/schemas/MotivoDescarte"
+        dataDescarte:
+          type: string
+          format: date-time
+        descartadoPor:
+          $ref: "#/components/schemas/ResponsavelDescarte"
+    AlteracaoPremioInformadoResponse:
+      type: object
+      description: >-
+        Registro completo de alteração/descarte de prêmio informado persistido
+        para a cotação
+      properties:
+        id:
+          type: string
+        numeroCotacao:
+          type: integer
+          format: int64
+        versaoCotacao:
+          type: integer
+          format: int32
+        numeroOrcamento:
+          type: integer
+          format: int32
+        situacao:
+          $ref: "#/components/schemas/SituacaoAlteracao"
+        codigoMotivo:
+          type: integer
+          format: int32
+        justificativa:
+          type: string
+        matriculaAnalista:
+          type: string
+        dataInformado:
+          type: string
+          format: date-time
+        motivoFalha:
+          type: string
+        codigoEmpresa:
+          type: integer
+          format: int32
+        susep:
+          type: string
+        codigoMarca:
+          $ref: "#/components/schemas/MarcaPremioInformado"
+        nomeOferta:
+          type: string
+        itens:
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemAlteracaoHistorico"
+        tipo:
+          $ref: "#/components/schemas/TipoPremioInformado"
+        situacaoOferta:
+          $ref: "#/components/schemas/SituacaoPremioInformado"
+        matriculaLiberador:
+          type: string
+        dataMovimento:
+          type: string
+          format: date-time
+          description: Data da movimentação utilizada na ordenação decrescente do histórico
+        premioTotalTarifado:
+          type: number
+        premioTotalInformado:
+          type: number
+        descarte:
+          $ref: "#/components/schemas/DescarteAlteracao"
+        criadoPor:
+          type: string
+        alteradoPor:
+          type: string
+        dataCriacao:
+          type: string
+          format: date-time
+        dataAlteracao:
+          type: string
+          format: date-time
+    FaixaDesconto:
+      type: string
+      description: >-
+        Faixa de desconto vigente. ATE_5, DE_5_A_10, DE_10_A_15, DE_15_A_20 e ACIMA_DE_20.
+      enum:
+        - ATE_5
+        - DE_5_A_10
+        - DE_10_A_15
+        - DE_15_A_20
+        - ACIMA_DE_20
+    TipoDescarte:
+      type: string
+      description: Tipo de descarte exibido no painel de consultas
+      enum:
+        - RECALCULO_CORRETOR
+        - RECALCULO_ANALISTA
+        - RECALCULO_SISTEMA
+        - NOVO_PREMIO_INFORMADO
+    PremioPorDiaPainel:
+      type: object
+      properties:
+        data:
+          type: string
+          format: date
+        quantidadePremios:
+          type: integer
+          format: int64
+    VigenciaFaixaDescontoPainel:
+      type: object
+      properties:
+        faixa:
+          $ref: "#/components/schemas/FaixaDesconto"
+        quantidadeOfertas:
+          type: integer
+          format: int64
+    AnalistaPainel:
+      type: object
+      properties:
+        matriculaAnalista:
+          type: string
+        quantidadePremios:
+          type: integer
+          format: int64
+        quantidadeCotacoes:
+          type: integer
+          format: int64
+        descontoVigente:
+          type: number
+        descontoMedioPercentual:
+          type: number
+        quantidadeDescartesRecalculo:
+          type: integer
+          format: int64
+    MotivoPainel:
+      type: object
+      properties:
+        codigoMotivo:
+          type: integer
+          format: int32
+        descricaoMotivo:
+          type: string
+        quantidadePremios:
+          type: integer
+          format: int64
+        descontoVigente:
+          type: number
+    CoberturaPainel:
+      type: object
+      properties:
+        codigo:
+          type: integer
+          format: int32
+        nome:
+          type: string
+        quantidadeOfertas:
+          type: integer
+          format: int64
+        valorTarifado:
+          type: number
+        valorInformado:
+          type: number
+        diferenca:
+          type: number
+    OfertaPainel:
+      type: object
+      properties:
+        nomeOferta:
+          type: string
+        quantidadeOfertasVigentes:
+          type: integer
+          format: int64
+        descontoVigente:
+          type: number
+        descontoMedioPercentual:
+          type: number
+    DescartePainel:
+      type: object
+      properties:
+        tipo:
+          $ref: "#/components/schemas/TipoDescarte"
+        quantidade:
+          type: integer
+          format: int64
+        diferenca:
+          type: number
+    PainelAlteracoesResponse:
+      type: object
+      description: Agregação do painel de consultas de prêmio informado
+      properties:
+        quantidadePremios:
+          type: integer
+          format: int64
+        quantidadePremiosPeriodoAnterior:
+          type: integer
+          format: int64
+        quantidadeCotacoes:
+          type: integer
+          format: int64
+        quantidadeCotacoesPeriodoAnterior:
+          type: integer
+          format: int64
+        quantidadeOfertasVigentes:
+          type: integer
+          format: int64
+        descontoVigente:
+          type: number
+        descontoMedioPercentual:
+          type: number
+        premiosPorDia:
+          type: array
+          items:
+            $ref: "#/components/schemas/PremioPorDiaPainel"
+        vigentesPorFaixaDesconto:
+          type: array
+          items:
+            $ref: "#/components/schemas/VigenciaFaixaDescontoPainel"
+        porAnalista:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnalistaPainel"
+        porMotivo:
+          type: array
+          items:
+            $ref: "#/components/schemas/MotivoPainel"
+        porCobertura:
+          type: array
+          items:
+            $ref: "#/components/schemas/CoberturaPainel"
+        porOferta:
+          type: array
+          items:
+            $ref: "#/components/schemas/OfertaPainel"
+        descartes:
+          type: array
+          items:
+            $ref: "#/components/schemas/DescartePainel"

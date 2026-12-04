@@ -1,19 +1,19 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import { KeycloackService } from '@services/keycloack.service';
+import { KeycloakService } from '@core/auth/keycloak.service';
 import { HeaderComponent } from './header.component';
 
 describe('HeaderComponent', () => {
   let fixture: ComponentFixture<HeaderComponent>;
-  let keycloackServiceMock: {
+  let keycloakServiceMock: {
     keycloak: { authenticated: boolean };
     login: ReturnType<typeof vi.fn>;
     logout: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
-    keycloackServiceMock = {
+    keycloakServiceMock = {
       keycloak: { authenticated: false },
       login: vi.fn().mockResolvedValue(undefined),
       logout: vi.fn().mockResolvedValue(undefined),
@@ -23,7 +23,7 @@ describe('HeaderComponent', () => {
       imports: [HeaderComponent],
       providers: [
         provideRouter([]),
-        { provide: KeycloackService, useValue: keycloackServiceMock },
+        { provide: KeycloakService, useValue: keycloakServiceMock },
       ],
     }).compileComponents();
 
@@ -43,17 +43,34 @@ describe('HeaderComponent', () => {
 
     await fixture.componentInstance.login();
 
-    expect(keycloackServiceMock.login).toHaveBeenCalled();
+    expect(keycloakServiceMock.login).toHaveBeenCalled();
   });
 
-  it('should show navigation links and call logout when authenticated', async () => {
-    keycloackServiceMock.keycloak.authenticated = true;
+  it('should show the logout link and call logout when authenticated', async () => {
+    keycloakServiceMock.keycloak.authenticated = true;
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Logout');
 
     await fixture.componentInstance.logout();
 
-    expect(keycloackServiceMock.logout).toHaveBeenCalled();
+    expect(keycloakServiceMock.logout).toHaveBeenCalled();
+  });
+
+  it('should call login when the login link is clicked', () => {
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector('.auth').click();
+
+    expect(keycloakServiceMock.login).toHaveBeenCalled();
+  });
+
+  it('should call logout when the logout link is clicked', () => {
+    keycloakServiceMock.keycloak.authenticated = true;
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector('.auth').click();
+
+    expect(keycloakServiceMock.logout).toHaveBeenCalled();
   });
 });

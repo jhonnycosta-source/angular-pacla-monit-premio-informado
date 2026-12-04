@@ -26,7 +26,9 @@
               }
             ],
             "styles": [
-              "src/styles.css"
+              "src/styles.css",
+              "node_modules/w3-css/3/w3.css",
+              "node_modules/design-system-angular/src/lib/assets/icons/style.css"
             ],
             "scripts": []
           },

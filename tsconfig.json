@@ -14,20 +14,14 @@
     "target": "ES2022",
     "module": "preserve",
     "paths": {
-      "@components/*": [
-        "./src/app/shared/components/*"
+      "@core/*": [
+        "./src/app/core/*"
       ],
-      "@guards/*": [
-        "./src/app/shared/guards/*"
+      "@features/*": [
+        "./src/app/features/*"
       ],
-      "@interceptors/*": [
-        "./src/app/shared/interceptors/*"
-      ],
-      "@interfaces/*": [
-        "./src/app/shared/interfaces/*"
-      ],
-      "@services/*": [
-        "./src/app/shared/services/*"
+      "@shared/*": [
+        "./src/app/shared/*"
       ],
       "@env/*": [
         "./src/app/env/*"

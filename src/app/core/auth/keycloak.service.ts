@@ -2,17 +2,15 @@ import { Injectable } from '@angular/core';
 import Keycloak from 'keycloak-js';
 
 import envConfig from '@env/env.config';
-import { UserProfile } from '@interfaces/user-profile';
+import { UserProfile } from '@shared/interfaces/user-profile';
 
 @Injectable({
   providedIn: 'root'
 })
-export class KeycloackService {
+export class KeycloakService {
 
   private _keycloak: Keycloak | undefined;
   private _profile: UserProfile | undefined;
-
-  constructor() { }
 
   get keycloak() {
     if (!this._keycloak) {
@@ -26,11 +24,16 @@ export class KeycloackService {
     return this._keycloak;
   }
 
+  get profile(): UserProfile | undefined {
+    return this._profile;
+  }
+
   async init(): Promise<void> {
 
-    const authenticated = await this.keycloak.init(
-      { onLoad: 'check-sso' }
-    );
+    const authenticated = await this.keycloak.init({
+      onLoad: 'login-required',
+      checkLoginIframe: false,
+    });
 
     if (authenticated) {
       this._profile = (await this.keycloak.loadUserProfile()) as UserProfile;

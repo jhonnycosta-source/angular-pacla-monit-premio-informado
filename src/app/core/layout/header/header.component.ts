@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { KeycloackService } from '@services/keycloack.service';
+import { KeycloakService } from '@core/auth/keycloak.service';
 
 @Component({
   selector: 'app-header',
@@ -12,7 +12,7 @@ import { KeycloackService } from '@services/keycloack.service';
 })
 export class HeaderComponent {
 
-  private readonly keycloakService = inject(KeycloackService);
+  private readonly keycloakService = inject(KeycloakService);
 
   isLogged(): boolean | undefined {
     return this.keycloakService.keycloak.authenticated;

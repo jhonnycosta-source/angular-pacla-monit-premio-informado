@@ -6,6 +6,7 @@ export default defineConfig({
       enabled: true,
       reporter: ['text-summary', 'lcov'],
       reportsDirectory: 'coverage',
+      exclude: ['src/app/shared/services/api/**'],
     },
   },
 });

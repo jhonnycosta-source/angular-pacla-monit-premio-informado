@@ -1,28 +1,25 @@
 import environment from '../../environment';
-import devEnvironments from '../../environments/dev.environments';
-import hmlEnvironments from '../../environments/hml.environments';
-import localEnvironments from '../../environments/local.environments';
-import prdEnvironments from '../../environments/prd.environments';
+import devConfig from '../../environments/config/dev.config';
+import { EnvironmentConfig } from '../../environments/config/environment-config';
+import hmlConfig from '../../environments/config/hml.config';
+import localConfig from '../../environments/config/local.config';
+import prdConfig from '../../environments/config/prd.config';
 
-class EnvConfig {
-
-  static getEnvConfig() {
-    /**
-     * A variável $profile é carregada no momento de complicação da imagem
-     * Ela é configurada nos arquivos (values_dev.yaml, values_hml.yaml, values_prd.yaml) da pasta config
-     */
-    let profile = environment.profile.toUpperCase();
-    switch (profile) {
-      case ('PRD'):
-        return prdEnvironments;
-      case ('HML'):
-        return hmlEnvironments;
-      case ('DEV'):
-        return devEnvironments;
-      default:
-        return localEnvironments;
-    }
+export function resolveEnvConfig(profile: string): EnvironmentConfig {
+  /**
+   * A variável $profile é carregada no momento de compilação da imagem
+   * Ela é configurada nos arquivos (values_dev.yaml, values_hml.yaml, values_prd.yaml) da pasta config
+   */
+  switch (profile.toUpperCase()) {
+    case 'PRD':
+      return prdConfig;
+    case 'HML':
+      return hmlConfig;
+    case 'DEV':
+      return devConfig;
+    default:
+      return localConfig;
   }
 }
 
-export default EnvConfig.getEnvConfig();
+export default resolveEnvConfig(environment.profile);

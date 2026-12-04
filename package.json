@@ -4,22 +4,29 @@
   "version": "0.1.0",
   "scripts": {
     "ng": "ng",
+    "prestart": "npm run generate:premio-informado-bff",
     "start": "ng serve",
-    "build": "ng build",
+    "build": "npm run generate:premio-informado-bff && ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "pretest": "npm run generate:premio-informado-bff",
+    "test": "ng test",
+    "generate:premio-informado-bff": "ng-openapi-gen --input src/app/shared/services/apidescriptor/premio-informadobff.yaml --output src/app/shared/services/api --modelIndex false"
   },
   "private": true,
   "dependencies": {
+    "@angular/cdk": "^22.1.0",
     "@angular/common": "^22.1.0",
     "@angular/compiler": "^22.1.0",
     "@angular/core": "^22.1.0",
     "@angular/forms": "^22.1.0",
     "@angular/platform-browser": "^22.1.0",
     "@angular/router": "^22.1.0",
+    "design-system-angular": "8.4.2",
     "keycloak-js": "^26.1.0",
+    "ngx-pagination": "^6.0.3",
     "rxjs": "~7.8.0",
-    "tslib": "^2.3.0"
+    "tslib": "^2.3.0",
+    "w3-css": "^4.1.0"
   },
   "devDependencies": {
     "@angular/build": "^22.1.0",
@@ -27,7 +34,13 @@
     "@angular/compiler-cli": "^22.1.0",
     "@vitest/coverage-v8": "~4.0.0",
     "jsdom": "~27.0.0",
+    "ng-openapi-gen": "~0.51.0",
     "typescript": "~6.0.0",
     "vitest": "~4.0.0"
+  },
+  "overrides": {
+    "design-system-angular": {
+      "@angular/cdk": "$@angular/cdk"
+    }
   }
 }

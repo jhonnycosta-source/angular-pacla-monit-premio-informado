@@ -1,50 +1,85 @@
 # @porto/angular-pacla-monit-premio-informado
 
-Esse projeto foi gerando via [Porto Backstage](https://portostage.portoseguro.brasil/).
+Frontend do **Monitoramento de Prêmio Informado** (subgrupo `cota`). Gerado via [Porto Backstage](https://portostage.portoseguro.brasil/).
 
-Para execução dos comandos `npm` é necessário a instalação das dependências do projeto.
+Requer Node ≥ 22.22. Para instalar as dependências:
 
 ```bash
 npm install
 ```
 
+O `.npmrc` usa `legacy-peer-deps=true`, porque o `design-system-angular@8.4.2` ainda declara peer `@angular/* <20`.
 
 | Comando | Descrição |
 | --- | --- |
-| `npm run start` | Sobe o servidor local em `http://localhost:4300/`. |
-| `npm run build` | Gera o build de produção em `dist/`. |
+| `npm run start` | Gera os services do BFF e sobe o servidor local em `http://localhost:4300/angular-pacla-monit-premio-informado/`. |
+| `npm run build` | Gera os services do BFF e o build de produção em `dist/`. |
 | `npm run watch` | Build em modo `development` com rebuild automático a cada alteração. |
-| `npm run test` | Executa os testes unitários via [Vitest](https://vitest.dev). Os resultados de cobertura são armazenados em `coverage/`. |
+| `npm run test` | Gera os services do BFF e executa os testes unitários via [Vitest](https://vitest.dev). A cobertura fica em `coverage/`. |
+| `npm run generate:premio-informado-bff` | Gera os services e models do BFF com o [ng-openapi-gen](https://github.com/cyclosproject/ng-openapi-gen). |
 
+## Estrutura
 
-Durante o processo de deploy, é lida a variável `profile` definida nos arquivos `config/values_dev.yaml`, `config/values_hml.yaml` e `config/values_prd.yaml`. De acordo com o valor lido, é feito um replace nos chunks gerados pelo build, substituindo-os pelos valores definidos em [src/environments/dev.environments.ts](src/environments/dev.environments.ts), [src/environments/hml.environments.ts](src/environments/hml.environments.ts) e [src/environments/prd.environments.ts](src/environments/prd.environments.ts).
+```
+src/app/
+├── core/                 carregado uma vez na inicialização
+│   ├── auth/             KeycloakService, authGuard, httpTokenInterceptor
+│   └── layout/           MainComponent (header + menu + conteúdo + footer), header, footer
+├── features/             funcionalidades de negócio (lazy load)
+│   ├── painel/           painel (dashboard) de cotações com prêmio informado
+│   └── cotacoes/         listagem das cotações
+├── shared/               reutilizáveis
+│   ├── components/       forbidden, not-found
+│   ├── interfaces/
+│   └── services/
+│       ├── apidescriptor/premio-informadobff.yaml   contrato do BFF (cópia manual)
+│       └── api/          gerado pelo ng-openapi-gen (não versionado)
+└── env/env.config.ts     seleciona a configuração pelo profile
+```
+
+## Rotas
+
+| Path | Componente | Proteção |
+| --- | --- | --- |
+| `/` | `MainComponent` (redireciona para `/painel`) | `authGuard` |
+| `/painel` | `PainelComponent` | herdada de `/` |
+| `/cotacoes` | `CotacoesComponent` | herdada de `/` |
+| `/forbidden` | `ForbiddenComponent` | — |
+| `/not-found` e `**` | `NotFoundComponent` | — |
+
+O `authGuard` manda para o login do SSO quando não há sessão. Se a rota declarar `data: { roles: [...] }` e o usuário não tiver nenhuma delas (role de realm ou de client), redireciona para `/forbidden`.
+
+## Contrato do BFF
+
+O contrato do `sboot-auto-cota-premio-informado-bff` é copiado manualmente para [src/app/shared/services/apidescriptor/premio-informadobff.yaml](src/app/shared/services/apidescriptor/premio-informadobff.yaml).
+
+- **Origem:** `java-lib-auto-cota-contratos`, arquivo `src/main/resources/api/premio-informadobff.yaml` (branch `master`, commit `bd749196`).
+- **Para atualizar:** copie o arquivo novo por cima do atual e rode `npm run generate:premio-informado-bff` (ou `npm run build`).
+
+A saída em `src/app/shared/services/api/` não é versionada. A URL base dos services (`ApiConfiguration.rootUrl`) vem do campo `backend` da configuração do ambiente e é definida em [app.config.ts](src/app/app.config.ts).
+
+## Configuração por ambiente
+
+Durante o deploy, a variável `profile` definida em `config/values_{dev,hml,prd}.yaml` substitui o `'${profile}'` de [src/environment.ts](src/environment.ts). Em tempo de execução, [src/app/env/env.config.ts](src/app/env/env.config.ts) escolhe a configuração:
 
 | `profile` | Arquivo de configuração |
 | --- | --- |
-| `dev` | [src/environments/dev.environments.ts](src/environments/dev.environments.ts) |
-| `hml` | [src/environments/hml.environments.ts](src/environments/hml.environments.ts) |
-| `prd` | [src/environments/prd.environments.ts](src/environments/prd.environments.ts) |
-| qualquer outro valor (ex: local) | [src/environments/local.environments.ts](src/environments/local.environments.ts) |
+| `dev` | [src/environments/config/dev.config.ts](src/environments/config/dev.config.ts) |
+| `hml` | [src/environments/config/hml.config.ts](src/environments/config/hml.config.ts) |
+| `prd` | [src/environments/config/prd.config.ts](src/environments/config/prd.config.ts) |
+| qualquer outro valor (ex.: local) | [src/environments/config/local.config.ts](src/environments/config/local.config.ts) |
 
-Ao rodar `npm run start`, o `profile` não é definido e o template usa `local.environments.ts` por padrão, selecionado em tempo de execução por [src/app/env/env.config.ts](src/app/env/env.config.ts).
+Campos: `backend` (URL do BFF), `authUrl`, `authUrlRedirect`, `realm` e `clientId` do Keycloak.
 
+> ⚠️ `clientId`, `authUrlRedirect` (host on-premise) e as URLs do BFF estão marcados com `TODO AUTOR3-34114` até haver o client definitivo na Tech Store, o host de DEV e o BFF publicado.
+>
+> ⚠️ Os services do BFF são gerados (não versionados): a esteira precisa rodar `npm run build`. Um `ng build` direto falha por não encontrar `src/app/shared/services/api/`.
 
-A autenticação é feita via Keycloak, integrada pelos seguintes arquivos:
-
-- [KeycloackService](src/app/shared/services/keycloack.service.ts) — encapsula o client `keycloak-js`, expondo `login()`, `logout()`, `refresh()` e o estado de autenticação.
-- [authGuard](src/app/shared/guards/auth.guard.ts) — `CanActivateFn` aplicado nas rotas que exigem usuário autenticado (ver [app.routes.ts](src/app/app.routes.ts)).
-- [httpTokenInterceptor](src/app/shared/interceptors/http-token.interceptor.ts) — anexa o `Authorization: Bearer` nas requisições HTTP e tenta renovar o token em respostas `401`.
-
-
-O `tsconfig.json` define aliases para evitar imports relativos profundos:
+## Aliases do `tsconfig.json`
 
 | Alias | Pasta |
 | --- | --- |
-| `@components/*` | `src/app/shared/components/*` |
-| `@guards/*` | `src/app/shared/guards/*` |
-| `@interceptors/*` | `src/app/shared/interceptors/*` |
-| `@interfaces/*` | `src/app/shared/interfaces/*` |
-| `@services/*` | `src/app/shared/services/*` |
+| `@core/*` | `src/app/core/*` |
+| `@features/*` | `src/app/features/*` |
+| `@shared/*` | `src/app/shared/*` |
 | `@env/*` | `src/app/env/*` |
-
-Páginas da aplicação ficam em `src/app/pages/*`, cada uma com seu próprio componente standalone.

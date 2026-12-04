@@ -40,3 +40,6 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+# Services gerados pelo ng-openapi-gen (npm run generate:premio-informado-bff)
+/src/app/shared/services/api/

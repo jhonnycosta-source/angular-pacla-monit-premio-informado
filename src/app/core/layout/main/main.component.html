@@ -1,0 +1,16 @@
+<div class="container">
+
+  <app-header></app-header>
+
+  <nav class="menu" aria-label="Menu principal">
+    <a routerLink="painel" routerLinkActive="active" ariaCurrentWhenActive="page">Painel</a>
+    <a routerLink="cotacoes" routerLinkActive="active" ariaCurrentWhenActive="page">Cotações</a>
+  </nav>
+
+  <main>
+    <router-outlet />
+  </main>
+
+  <app-footer></app-footer>
+
+</div>
