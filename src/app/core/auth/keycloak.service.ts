@@ -28,6 +28,20 @@ export class KeycloakService {
     return this._profile;
   }
 
+  get userName(): string | undefined {
+    return this.keycloak.tokenParsed?.['name'] as string | undefined;
+  }
+
+  get userFullName(): string | undefined {
+    const token = this.keycloak.tokenParsed;
+    const givenName = token?.['given_name'] as string | undefined;
+    const familyName = token?.['family_name'] as string | undefined;
+    if (givenName && familyName) {
+      return `${givenName} ${familyName}`;
+    }
+    return token?.['name'] as string | undefined;
+  }
+
   async init(): Promise<void> {
 
     const authenticated = await this.keycloak.init({

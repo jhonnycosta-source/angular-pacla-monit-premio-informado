@@ -12,6 +12,7 @@ describe('KeycloakService', () => {
     login: ReturnType<typeof vi.fn>;
     logout: ReturnType<typeof vi.fn>;
     updateToken: ReturnType<typeof vi.fn>;
+    tokenParsed?: Record<string, string>;
   };
 
   beforeEach(() => {
@@ -51,6 +52,19 @@ describe('KeycloakService', () => {
 
     expect(keycloakMock.login).toHaveBeenCalledWith({ redirectUri: envConfig.authUrlRedirect });
     expect(keycloakMock.logout).toHaveBeenCalledWith({ redirectUri: envConfig.authUrlRedirect });
+  });
+
+  it('deve montar o nome de exibicao com given_name e family_name do token', () => {
+    keycloakMock.tokenParsed = { given_name: 'Ana', family_name: 'Souza', name: 'Outro Nome' };
+
+    expect(service.userFullName).toBe('Ana Souza');
+    expect(service.userName).toBe('Outro Nome');
+  });
+
+  it('deve usar o claim name quando o token nao tem nome e sobrenome', () => {
+    keycloakMock.tokenParsed = { name: 'Ana Souza' };
+
+    expect(service.userFullName).toBe('Ana Souza');
   });
 
   it('deve forcar a renovacao do token no refresh', async () => {

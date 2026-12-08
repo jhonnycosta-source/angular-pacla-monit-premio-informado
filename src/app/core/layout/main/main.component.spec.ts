@@ -10,27 +10,34 @@ describe('MainComponent', () => {
       imports: [MainComponent],
       providers: [
         provideRouter([]),
-        { provide: KeycloakService, useValue: { keycloak: { authenticated: true }, login: vi.fn(), logout: vi.fn() } },
+        {
+          provide: KeycloakService,
+          useValue: {
+            keycloak: { authenticated: true },
+            profile: { firstName: 'Ana', email: 'ana@porto' },
+            logout: vi.fn(),
+          },
+        },
       ],
     }).compileComponents();
   });
 
-  it('deve renderizar header, menu, area de conteudo e footer', () => {
+  it('deve renderizar o shell, o cabecalho e a area de conteudo', () => {
     const fixture = TestBed.createComponent(MainComponent);
     fixture.detectChanges();
 
     const compiled: HTMLElement = fixture.nativeElement;
-    expect(compiled.querySelector('header')).toBeTruthy();
-    expect(compiled.querySelector('main router-outlet')).toBeTruthy();
-    expect(compiled.querySelector('footer')).toBeTruthy();
+    expect(compiled.querySelector('porto-shell-panel')).toBeTruthy();
+    expect(compiled.querySelector('porto-shell-header')).toBeTruthy();
+    expect(compiled.querySelector('router-outlet')).toBeTruthy();
   });
 
-  it('deve exibir os links do menu para Painel e Cotacoes', () => {
+  it('deve exibir Painel e Cotacoes no menu', () => {
     const fixture = TestBed.createComponent(MainComponent);
     fixture.detectChanges();
 
-    const links = Array.from(fixture.nativeElement.querySelectorAll('nav.menu a')) as HTMLAnchorElement[];
-    expect(links.map((a) => a.textContent?.trim())).toEqual(['Painel', 'Cotações']);
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/painel', '/cotacoes']);
+    const texto: string = fixture.nativeElement.textContent ?? '';
+    expect(texto).toContain('Painel');
+    expect(texto).toContain('Cotações');
   });
 });

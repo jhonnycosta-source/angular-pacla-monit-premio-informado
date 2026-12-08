@@ -32,11 +32,11 @@
     "@angular/build": "^22.1.0",
     "@angular/cli": "^22.1.0",
     "@angular/compiler-cli": "^22.1.0",
-    "@vitest/coverage-v8": "~4.0.0",
+    "@vitest/coverage-v8": "~4.1.11",
     "jsdom": "~27.0.0",
     "ng-openapi-gen": "~0.51.0",
     "typescript": "~6.0.0",
-    "vitest": "~4.0.0"
+    "vitest": "~4.1.11"
   },
   "overrides": {
     "design-system-angular": {

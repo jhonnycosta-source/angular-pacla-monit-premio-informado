@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, inject, Input } from '@angular/core';
+import { DsAngularModule } from 'design-system-angular';
 
 import { KeycloakService } from '@core/auth/keycloak.service';
 
 @Component({
   selector: 'app-header',
-  imports: [RouterLink],
+  imports: [DsAngularModule],
   templateUrl: './header.component.html',
   styleUrl: './header.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -14,16 +14,24 @@ export class HeaderComponent {
 
   private readonly keycloakService = inject(KeycloakService);
 
-  isLogged(): boolean | undefined {
-    return this.keycloakService.keycloak.authenticated;
+  @Input() logo: '' | 'Holding' = '';
+
+  readonly sair = (): Promise<void> => this.keycloakService.logout();
+
+  get autenticado(): boolean {
+    return this.keycloakService.keycloak.authenticated === true;
   }
 
-  async login(): Promise<void> {
-    await this.keycloakService.login();
+  get nomeUsuario(): string {
+    return this.obterNomeExibicao();
   }
 
-  async logout(): Promise<void> {
-    await this.keycloakService.logout();
+  private obterNomeExibicao(): string {
+    return this.keycloakService.userFullName || this.keycloakService.userName || '';
+  }
+
+  get emailUsuario(): string {
+    return this.keycloakService.profile?.email ?? '';
   }
 
 }

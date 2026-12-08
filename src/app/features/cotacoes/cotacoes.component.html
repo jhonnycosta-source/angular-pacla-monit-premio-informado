@@ -1,3 +1,147 @@
-<section>
-  <h1>Cotações</h1>
+<section class="cotacoes">
+  <div class="cotacoes__identificacao">
+    <span>Usuário: <strong>{{ usuario }}</strong></span>
+    <span>Perfil: <strong>{{ perfil }}</strong></span>
+  </div>
+  <typography
+    type="title4Desktop"
+    content="Cotações do prêmio informado"
+    weight="medium"
+    mode="light"
+  />
+  <typography
+    class="cotacoes__subtitulo"
+    type="body1Desktop"
+    content="Prêmio informado pelos analistas na flexibilização"
+    weight="regular"
+    mode="light"
+    color="black65"
+  />
+
+  <div class="cotacoes__grade">
+    <div class="cotacoes__toggle">
+      <porto-button
+        title="Mês"
+        [color]="tipoPeriodo === 'mes' ? 'primary' : 'secondary'"
+        size="small"
+        (btnClick)="definirTipo('mes')"
+      />
+      <porto-button
+        title="Período"
+        [color]="tipoPeriodo === 'periodo' ? 'primary' : 'secondary'"
+        size="small"
+        (btnClick)="definirTipo('periodo')"
+      />
+    </div>
+
+    @if (tipoPeriodo === 'mes') {
+      <div class="cotacoes__campo cotacoes__campo--mes">
+        <porto-input-select
+          [options]="meses"
+          [selectedOption]="mes"
+          [status]="'ativo'"
+          [iconLeftShow]="false"
+          [iconRigthShow]="false"
+          [helperText]="''"
+          [fullWidth]="true"
+          labelText="Mês"
+          (optionSelected)="definirMes($event)"
+        />
+      </div>
+      <div class="cotacoes__campo cotacoes__campo--ano">
+        <porto-input-select
+          [options]="anos"
+          [selectedOption]="ano"
+          [status]="'ativo'"
+          [iconLeftShow]="false"
+          [iconRigthShow]="false"
+          [helperText]="''"
+          [fullWidth]="true"
+          labelText="Ano"
+          (optionSelected)="definirAno($event)"
+        />
+      </div>
+    } @else {
+      <div class="cotacoes__calendario cotacoes__calendario--periodo">
+        <porto-date-range-picker
+          #calendario
+          [showHelperText]="'show'"
+          [helperText]="''"
+          [showCalendar]="true"
+          (rangeSelected)="definirPeriodo($event)"
+          (clearClicked)="definirPeriodo(null)"
+        />
+      </div>
+    }
+
+    <div class="cotacoes__campo cotacoes__campo--analista">
+      <ps-input-text
+        #analistaInput
+        label="Analista (matrícula)"
+        placeholder="Ex: F123456"
+        [fullWidth]="true"
+        (inputValueChange)="definirAnalista($event)"
+      />
+    </div>
+    <div class="cotacoes__campo cotacoes__campo--cotacao">
+      <ps-input-text
+        #cotacaoInput
+        label="Cotação"
+        placeholder="Número da cotação"
+        [fullWidth]="true"
+        (inputValueChange)="definirCotacao($event)"
+      />
+    </div>
+    <div class="cotacoes__campo cotacoes__campo--susep">
+      <ps-input-text
+        #susepInput
+        label="SUSEP"
+        placeholder="Ex: 12345J"
+        [fullWidth]="true"
+        (inputValueChange)="definirSusep($event)"
+      />
+    </div>
+    <div class="cotacoes__campo cotacoes__campo--situacao">
+      <porto-input-select
+        [options]="situacoes"
+        [selectedOption]="situacao"
+        [status]="'ativo'"
+        [iconLeftShow]="false"
+        [iconRigthShow]="false"
+        [helperText]="''"
+        [fullWidth]="true"
+        labelText="Situação"
+        (optionSelected)="definirSituacao($event)"
+      />
+    </div>
+    <porto-button class="cotacoes__limpar" title="Limpar" color="secondary" size="normal" (btnClick)="limpar()" />
+  </div>
+
+  <div class="cotacoes__lista">
+    <div class="cotacoes__topo">
+      <typography type="body1Desktop" [content]="contador" weight="bold" mode="light" />
+      <porto-button class="cotacoes__exportar" title="Exportar CSV" color="secondary" size="normal" (btnClick)="exportarCsv()" />
+    </div>
+
+    <porto-data-table
+      [data]="linhas"
+      [columns]="colunas"
+      [page]="pagina"
+      [itemsPerPage]="tamanhoPagina"
+      [totalItems]="totalItens"
+      [isShowPagination]="false"
+      [enableZebra]="true"
+    />
+
+    <div class="cotacoes__paginacao">
+      <porto-pagination-wrapper
+        idPagination="pagCotacoes"
+        [totalItems]="totalItens"
+        [currentPage]="pagina"
+        [itemsPerPage]="tamanhoPagina"
+        (pageChange)="mudarPagina($event.currentPage)"
+        (itemsPerPageChange)="mudarTamanho($event.itemsPerPage)"
+      />
+    </div>
+  </div>
 </section>

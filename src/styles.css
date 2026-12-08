@@ -10,3 +10,7 @@ body {
   padding: 0;
   height: 100%;
 }
+
+porto-pagination-wrapper ps-icon::before {
+  display: none !important;
+}

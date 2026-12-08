@@ -1,0 +1,387 @@
+.cotacoes {
+  padding-top: 8px;
+  padding-right: 48px;
+  padding-bottom: 32px;
+}
+
+.cotacoes__identificacao {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  margin-bottom: 24px;
+  padding: 12px 16px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  color: #5f5f5f;
+  font-family: 'Open Sans', sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.cotacoes__identificacao strong {
+  font-weight: 700;
+  color: #1f1f1f;
+}
+
+.cotacoes__subtitulo {
+  display: block;
+  margin-top: 8px;
+}
+
+.cotacoes__grade {
+  display: grid;
+  grid-template-columns: 150px 150px 150px 200px 143px;
+  column-gap: 24px;
+  row-gap: 16px;
+  align-items: center;
+  margin-top: 24px;
+  width: max-content;
+}
+
+.cotacoes__toggle {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 150px;
+}
+
+.cotacoes__campo--mes {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.cotacoes__campo--ano {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.cotacoes__calendario--periodo {
+  grid-column: 2 / span 2;
+  grid-row: 1;
+}
+
+.cotacoes__campo--analista {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.cotacoes__campo--cotacao {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.cotacoes__campo--susep {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.cotacoes__campo--situacao {
+  grid-column: 4;
+  grid-row: 2;
+}
+
+.cotacoes__limpar {
+  grid-column: 5;
+  grid-row: 2;
+  width: 143px;
+}
+
+:host ::ng-deep .cotacoes__limpar button {
+  width: 143px;
+  max-width: 143px;
+  height: 48px;
+}
+
+:host ::ng-deep .cotacoes__exportar button {
+  width: auto;
+  max-width: none;
+  height: 48px;
+}
+
+:host ::ng-deep porto-data-table .table-container {
+  overflow-x: auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+:host ::ng-deep porto-data-table table {
+  width: 100%;
+  min-width: 1110px;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+/*
+ * Proporção do cabeçalho no Figma (1110px).
+ * A tabela ocupa a largura da área, como nas apps irmãs, e as colunas crescem junto.
+ */
+:host ::ng-deep porto-data-table th:nth-child(1),
+:host ::ng-deep porto-data-table td:nth-child(1) { width: 11.622%; }
+:host ::ng-deep porto-data-table th:nth-child(2),
+:host ::ng-deep porto-data-table td:nth-child(2) { width: 7.207%; }
+:host ::ng-deep porto-data-table th:nth-child(3),
+:host ::ng-deep porto-data-table td:nth-child(3) { width: 8.108%; }
+:host ::ng-deep porto-data-table th:nth-child(4),
+:host ::ng-deep porto-data-table td:nth-child(4) { width: 15.315%; }
+:host ::ng-deep porto-data-table th:nth-child(5),
+:host ::ng-deep porto-data-table td:nth-child(5) { width: 9.459%; }
+:host ::ng-deep porto-data-table th:nth-child(6),
+:host ::ng-deep porto-data-table td:nth-child(6) { width: 10.811%; }
+:host ::ng-deep porto-data-table th:nth-child(7),
+:host ::ng-deep porto-data-table td:nth-child(7) { width: 11.712%; }
+:host ::ng-deep porto-data-table th:nth-child(8),
+:host ::ng-deep porto-data-table td:nth-child(8) { width: 9.009%; }
+:host ::ng-deep porto-data-table th:nth-child(9),
+:host ::ng-deep porto-data-table td:nth-child(9) { width: 8.378%; }
+:host ::ng-deep porto-data-table th:nth-child(10),
+:host ::ng-deep porto-data-table td:nth-child(10) { width: 8.378%; }
+
+:host ::ng-deep porto-data-table th {
+  height: 52px;
+  box-sizing: border-box;
+  overflow: visible;
+}
+
+:host ::ng-deep porto-data-table th,
+:host ::ng-deep porto-data-table td {
+  padding: 16px 4px !important;
+}
+
+:host ::ng-deep porto-data-table td {
+  height: 68px;
+}
+
+:host ::ng-deep porto-data-table th,
+:host ::ng-deep porto-data-table th .th-content,
+:host ::ng-deep porto-data-table .typography-th,
+:host ::ng-deep porto-data-table .typography-th span,
+:host ::ng-deep porto-data-table td,
+:host ::ng-deep porto-data-table td span,
+:host ::ng-deep porto-data-table td a {
+  font-family: 'Open Sans', sans-serif !important;
+  font-size: 14px !important;
+  line-height: 20px !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  max-width: none !important;
+}
+
+:host ::ng-deep porto-data-table th,
+:host ::ng-deep porto-data-table th .th-content,
+:host ::ng-deep porto-data-table .typography-th,
+:host ::ng-deep porto-data-table .typography-th span {
+  font-weight: 700 !important;
+  color: #000000;
+}
+
+:host ::ng-deep porto-data-table porto-tag div {
+  height: 20px;
+  padding: 3px 8px !important;
+  border-radius: 4px;
+}
+
+:host ::ng-deep porto-data-table porto-tag p {
+  font-family: 'Open Sans', sans-serif !important;
+  font-size: 10px !important;
+  line-height: 14px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em;
+  white-space: nowrap !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  max-width: none !important;
+  width: auto !important;
+}
+
+/* O porto-button small nasce com raio 6px. No preview, Mês e Período são pílula. */
+:host ::ng-deep .cotacoes__toggle porto-button button {
+  border-radius: 18px;
+}
+
+:host ::ng-deep .cotacoes__toggle .ps-button-space-small {
+  width: 10px;
+}
+
+.cotacoes__campo {
+  width: 100%;
+  min-width: 0;
+}
+
+:host ::ng-deep .cotacoes__campo--analista .ps-input__field,
+:host ::ng-deep .cotacoes__campo--analista .editable-input {
+  min-width: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+/*
+ * O select do DS nasce com min-width 288px e width 600px.
+ * Dentro da caixa de 220px o Ano cobre o Mês. A geração de documento
+ * faz o mesmo ajuste: o campo ocupa a largura do wrapper.
+ */
+:host ::ng-deep porto-input-select .form-control {
+  max-width: none !important;
+  height: 48px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+}
+
+:host ::ng-deep porto-input-select .select-dropdown {
+  min-width: 0 !important;
+}
+
+.cotacoes__calendario {
+  width: 100%;
+}
+
+.cotacoes__lista {
+  width: 100%;
+  margin-top: 16px;
+}
+
+.cotacoes__lista porto-data-table {
+  display: block;
+  width: 100%;
+}
+
+.cotacoes__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.cotacoes__paginacao {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+/*
+ * O date-range do DS é um único campo "De / até", com ícone à esquerda
+ * e uma faixa de helper que aumenta a caixa. O Figma pede Início e Fim
+ * lado a lado, alinhados aos botões.
+ */
+:host ::ng-deep porto-date-range-picker {
+  display: block;
+  position: relative;
+}
+
+:host ::ng-deep porto-date-range-picker .helper-div,
+:host ::ng-deep porto-date-range-picker .toggle-icon,
+:host ::ng-deep porto-date-range-picker .label-filled-title {
+  display: none;
+}
+
+:host ::ng-deep porto-date-range-picker .toggle-container,
+:host ::ng-deep porto-date-range-picker .toggle-container-error,
+:host ::ng-deep porto-date-range-picker .toggle-container-success {
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  height: 48px;
+  min-height: 48px;
+  max-height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  gap: 0;
+}
+
+:host ::ng-deep porto-date-range-picker .filled {
+  width: auto;
+  max-height: none;
+}
+
+:host ::ng-deep porto-date-range-picker .date-selected {
+  display: block;
+  margin: 0;
+  background: transparent;
+}
+
+:host ::ng-deep porto-date-range-picker .date-selected > span > span {
+  display: grid;
+  grid-template-columns: 150px 150px;
+  column-gap: 24px;
+  position: relative;
+}
+
+:host ::ng-deep porto-date-range-picker .label-filled-date {
+  position: absolute;
+  top: 6px;
+  left: 12px;
+  z-index: 1;
+  margin: 0;
+  font-size: 0;
+  line-height: 14px;
+  pointer-events: none;
+}
+
+:host ::ng-deep porto-date-range-picker .label-filled-date:first-of-type {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+:host ::ng-deep porto-date-range-picker .label-filled-date:last-of-type {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+:host ::ng-deep porto-date-range-picker .label-filled-date::after {
+  font-family: "Open Sans", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  color: #5f5f5f;
+}
+
+:host ::ng-deep porto-date-range-picker .label-filled-date:first-of-type::after {
+  content: "Início";
+}
+
+:host ::ng-deep porto-date-range-picker .label-filled-date:last-of-type::after {
+  content: "Fim";
+}
+
+:host ::ng-deep porto-date-range-picker .input-start-date,
+:host ::ng-deep porto-date-range-picker .input-end-date {
+  grid-row: 1;
+  width: 150px;
+  max-width: none;
+  height: 48px;
+  margin: 0;
+  padding: 18px 36px 0 12px;
+  box-sizing: border-box;
+  border: 1px solid #c8c8c8;
+  border-radius: 6px;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' viewBox='0 0 18 18'%3E%3Crect x='2.2' y='3.4' width='13.6' height='12.2' rx='1.6' stroke='%235f5f5f' stroke-width='1.3'/%3E%3Cpath d='M2.2 7.2h13.6M6 2.2v2.6M12 2.2v2.6' stroke='%235f5f5f' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 18px 18px;
+  font-size: 14px;
+  line-height: 20px;
+  color: #000;
+}
+
+:host ::ng-deep porto-date-range-picker .input-start-date {
+  grid-column: 1;
+}
+
+:host ::ng-deep porto-date-range-picker .input-end-date {
+  grid-column: 2;
+}
+
+:host ::ng-deep porto-date-range-picker .input-start-date::placeholder,
+:host ::ng-deep porto-date-range-picker .input-end-date::placeholder {
+  color: #000;
+  opacity: 1;
+}
+
+:host ::ng-deep porto-date-range-picker .input-start-date:focus,
+:host ::ng-deep porto-date-range-picker .input-end-date:focus {
+  border-color: #0046c0;
+}
+
