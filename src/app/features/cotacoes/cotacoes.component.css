@@ -255,6 +255,14 @@
   margin-bottom: 12px;
 }
 
+/* O porto-notification não define fonte na descrição nem no link: herdava a serifada do navegador. */
+:host ::ng-deep .cotacoes__feedback .ps-notification__content__text span,
+.cotacoes__tentar {
+  font-family: 'Open Sans', sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+}
+
 .cotacoes__tentar {
   font-weight: 700;
   color: #0046c0;
