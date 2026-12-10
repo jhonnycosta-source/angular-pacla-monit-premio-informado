@@ -207,13 +207,6 @@
   min-width: 0;
 }
 
-:host ::ng-deep .cotacoes__campo--cotacao .ps-input__field,
-:host ::ng-deep .cotacoes__campo--cotacao .editable-input {
-  min-width: 0 !important;
-  width: 100% !important;
-  max-width: 100% !important;
-}
-
 /*
  * O select do DS nasce com min-width 288px e width 600px.
  * Dentro da caixa de 220px o Ano cobre o Mês. A geração de documento
