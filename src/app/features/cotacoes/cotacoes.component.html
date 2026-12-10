@@ -74,15 +74,6 @@
       </div>
     }
 
-    <div class="cotacoes__campo cotacoes__campo--analista">
-      <ps-input-text
-        #analistaInput
-        label="Analista (matrícula)"
-        placeholder="Ex: F123456"
-        [fullWidth]="true"
-        (inputValueChange)="definirAnalista($event)"
-      />
-    </div>
     <div class="cotacoes__campo cotacoes__campo--cotacao">
       <ps-input-text
         #cotacaoInput
@@ -119,29 +110,75 @@
 
   <div class="cotacoes__lista">
     <div class="cotacoes__topo">
-      <typography type="body1Desktop" [content]="contador" weight="bold" mode="light" />
-      <porto-button class="cotacoes__exportar" title="Exportar CSV" color="secondary" size="normal" (btnClick)="exportarCsv()" />
-    </div>
-
-    <porto-data-table
-      [data]="linhas"
-      [columns]="colunas"
-      [page]="pagina"
-      [itemsPerPage]="tamanhoPagina"
-      [totalItems]="totalItens"
-      [isShowPagination]="false"
-      [enableZebra]="true"
-    />
-
-    <div class="cotacoes__paginacao">
-      <porto-pagination-wrapper
-        idPagination="pagCotacoes"
-        [totalItems]="totalItens"
-        [currentPage]="pagina"
-        [itemsPerPage]="tamanhoPagina"
-        (pageChange)="mudarPagina($event.currentPage)"
-        (itemsPerPageChange)="mudarTamanho($event.itemsPerPage)"
+      <typography type="body1Desktop" [content]="contador()" weight="bold" mode="light" />
+      <porto-button
+        class="cotacoes__exportar"
+        title="Exportar CSV"
+        color="secondary"
+        size="normal"
+        [disabled]="carregando() || totalItens() === 0"
+        [loading]="exportando()"
+        (btnClick)="exportarCsv()"
       />
     </div>
+
+    <!-- O porto-notification só aplica a cor no ngOnInit: o @for recria o componente a cada mensagem. -->
+    @for (aviso of feedback() ? [feedback()!] : []; track aviso) {
+      <div class="cotacoes__feedback" role="alert">
+        <porto-notification
+          type="stroke"
+          [variation]="aviso.variacao"
+          [title]="aviso.titulo"
+          [description]="aviso.descricao"
+          [open]="true"
+          [close]="false"
+        >
+          @if (aviso.permiteNovaTentativa) {
+            <a textlink class="cotacoes__tentar" href="" (click)="$event.preventDefault(); consultar()">Tentar novamente</a>
+          }
+        </porto-notification>
+      </div>
+    }
+
+    @if (carregando()) {
+      <div class="cotacoes__carregando" aria-busy="true" aria-label="Carregando cotações">
+        @for (linha of linhasCarregando; track linha) {
+          <porto-shimmer width="100%" height="44px" color="normal" />
+        }
+      </div>
+    } @else if (linhas().length > 0) {
+      <porto-data-table
+        [data]="linhas()"
+        [columns]="colunas"
+        [page]="1"
+        [itemsPerPage]="linhas().length"
+        [totalItems]="linhas().length"
+        [isShowPagination]="false"
+        [enableZebra]="true"
+      />
+
+      <div class="cotacoes__paginacao">
+        <porto-pagination-wrapper
+          idPagination="pagCotacoes"
+          [isServerSide]="true"
+          [totalItems]="totalItens()"
+          [currentPage]="pagina"
+          [itemsPerPage]="tamanhoPagina"
+          (pageChange)="mudarPagina($event.currentPage)"
+          (itemsPerPageChange)="mudarTamanho($event.itemsPerPage)"
+        />
+      </div>
+    } @else if (!feedback()) {
+      <div class="cotacoes__vazio">
+        <typography type="body1Desktop" content="Nenhuma cotação encontrada" weight="bold" mode="light" />
+        <typography
+          type="body2Desktop"
+          content="Não há cotações com prêmio informado para os filtros selecionados. Altere o período ou os filtros e tente novamente."
+          weight="regular"
+          mode="light"
+          color="black65"
+        />
+      </div>
+    }
   </div>
 </section>

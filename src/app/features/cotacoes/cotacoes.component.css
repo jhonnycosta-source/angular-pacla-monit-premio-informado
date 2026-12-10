@@ -62,24 +62,21 @@
   grid-row: 1;
 }
 
-.cotacoes__campo--analista {
+/* Analista saiu do filtro: o BFF ainda não recebe esse parâmetro (AUTOR3-34127). */
+.cotacoes__campo--cotacao {
   grid-column: 1;
   grid-row: 2;
 }
 
-.cotacoes__campo--cotacao {
+.cotacoes__campo--susep {
   grid-column: 2;
   grid-row: 2;
 }
 
-.cotacoes__campo--susep {
-  grid-column: 3;
-  grid-row: 2;
-}
-
 .cotacoes__campo--situacao {
-  grid-column: 4;
+  grid-column: 3 / span 2;
   grid-row: 2;
+  width: 200px;
 }
 
 .cotacoes__limpar {
@@ -210,8 +207,8 @@
   min-width: 0;
 }
 
-:host ::ng-deep .cotacoes__campo--analista .ps-input__field,
-:host ::ng-deep .cotacoes__campo--analista .editable-input {
+:host ::ng-deep .cotacoes__campo--cotacao .ps-input__field,
+:host ::ng-deep .cotacoes__campo--cotacao .editable-input {
   min-width: 0 !important;
   width: 100% !important;
   max-width: 100% !important;
@@ -252,6 +249,32 @@
   align-items: center;
   justify-content: space-between;
   margin-bottom: 12px;
+}
+
+.cotacoes__feedback {
+  margin-bottom: 12px;
+}
+
+.cotacoes__tentar {
+  font-weight: 700;
+  color: #0046c0;
+}
+
+.cotacoes__carregando {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cotacoes__vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 16px;
+  border: 1px dashed #c8c8c8;
+  border-radius: 4px;
+  text-align: center;
 }
 
 .cotacoes__paginacao {

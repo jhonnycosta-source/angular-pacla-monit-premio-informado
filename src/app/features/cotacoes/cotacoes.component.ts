@@ -1,28 +1,40 @@
-import { AfterViewChecked, ChangeDetectionStrategy, Component, ElementRef, inject, ViewChild } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  AfterViewChecked,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  signal,
+  ViewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DateRangePickerComponent, DsAngularModule, InputTextComponent } from 'design-system-angular';
+import { catchError, defer, EMPTY, finalize, Observable, Subject, switchMap, tap, timer } from 'rxjs';
 
 import { KeycloakService } from '@core/auth/keycloak.service';
+import { Cotacao, CotacoesService, FiltroCotacoes, SituacaoFiltro } from './cotacoes.service';
 
 type TipoPeriodo = 'mes' | 'periodo';
-type Situacao = 'ATIVA' | 'DESCARTADA';
-
-interface Cotacao {
-  numeroCotacao: string;
-  susep: string;
-  analista: string;
-  ultimaMovimentacao: Date;
-  situacao: Situacao;
-  movimentacoes: number;
-  oferta: string;
-  original: number | null;
-  informado: number | null;
-  desconto: number | null;
-}
 
 interface Periodo {
   startDate: Date | null;
   endDate: Date | null;
 }
+
+interface Feedback {
+  titulo: string;
+  descricao: string;
+  variacao: 'error' | 'attention';
+  permiteNovaTentativa: boolean;
+}
+
+/** Espera após a digitação em Cotação/SUSEP antes de consultar o BFF. */
+export const ATRASO_DIGITACAO_MS = 500;
+
+const MESES_LIMITE_PERIODO = 12;
 
 const MESES = [
   { value: '01', label: 'Janeiro' },
@@ -69,6 +81,8 @@ export class CotacoesComponent implements AfterViewChecked {
 
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly keycloakService = inject(KeycloakService);
+  private readonly cotacoesService = inject(CotacoesService);
+  private readonly destroyRef = inject(DestroyRef);
 
   get usuario(): string {
     const token = this.keycloakService.keycloak.tokenParsed as { preferred_username?: string } | undefined;
@@ -86,7 +100,6 @@ export class CotacoesComponent implements AfterViewChecked {
     return rotuloPerfil(papel);
   }
 
-  @ViewChild('analistaInput') private analistaInput?: InputTextComponent;
   @ViewChild('cotacaoInput') private cotacaoInput?: InputTextComponent;
   @ViewChild('susepInput') private susepInput?: InputTextComponent;
   @ViewChild('calendario') private calendario?: DateRangePickerComponent;
@@ -99,26 +112,32 @@ export class CotacoesComponent implements AfterViewChecked {
   tipoPeriodo: TipoPeriodo = 'mes';
   mes = mesVigente();
   ano = String(new Date().getFullYear());
-  analista = '';
   cotacao = '';
   susep = '';
-  situacao = 'TODAS';
+  situacao: SituacaoFiltro = 'TODAS';
   pagina = 1;
   tamanhoPagina = 5;
 
+  readonly linhas = signal<ReturnType<typeof paraLinha>[]>([]);
+  readonly totalItens = signal(0);
+  readonly carregando = signal(false);
+  readonly exportando = signal(false);
+  readonly feedback = signal<Feedback | null>(null);
+  readonly contador = computed(() => `${this.totalItens()} ${this.totalItens() === 1 ? 'cotação' : 'cotações'}`);
+  readonly linhasCarregando = Array.from({ length: 5 }, (_, indice) => indice);
+
   private inicioPeriodo: Date | null = null;
   private fimPeriodo: Date | null = null;
-  private readonly cotacoes = criarCotacoes();
-  private filtradas = this.cotacoes;
+  private readonly consultas = new Subject<number>();
 
-  linhas = this.cotacoes.map((cotacao) => this.paraLinha(cotacao));
-
-  get contador(): string {
-    return `${this.totalItens} cotações`;
-  }
-
-  get totalItens(): number {
-    return this.filtradas.length;
+  constructor() {
+    this.consultas.pipe(
+      switchMap((atraso) => atraso > 0
+        ? timer(atraso).pipe(switchMap(() => this.buscar()))
+        : defer(() => this.buscar())),
+      takeUntilDestroyed(),
+    ).subscribe();
+    this.consultar();
   }
 
   ngAfterViewChecked(): void {
@@ -132,24 +151,24 @@ export class CotacoesComponent implements AfterViewChecked {
     });
   }
 
+  /** Dispara a consulta ao BFF. Uma nova chamada cancela a anterior ainda em andamento. */
+  consultar(atraso = 0): void {
+    this.consultas.next(atraso);
+  }
+
   definirTipo(tipo: TipoPeriodo): void {
     this.tipoPeriodo = tipo;
-    this.aplicarFiltros();
+    this.filtrar();
   }
 
   definirMes(opcao: { value: string }): void {
     this.mes = opcao.value;
-    this.aplicarFiltros();
+    this.filtrar();
   }
 
   definirAno(opcao: { value: string }): void {
     this.ano = opcao.value;
-    this.aplicarFiltros();
-  }
-
-  definirAnalista(valor: string): void {
-    this.analista = valor ?? '';
-    this.aplicarFiltros();
+    this.filtrar();
   }
 
   definirCotacao(valor: string): void {
@@ -157,8 +176,11 @@ export class CotacoesComponent implements AfterViewChecked {
     if (digitos !== valor) {
       this.cotacaoInput?.writeValue(digitos);
     }
+    if (digitos === this.cotacao) {
+      return;
+    }
     this.cotacao = digitos;
-    this.aplicarFiltros();
+    this.filtrar(ATRASO_DIGITACAO_MS);
   }
 
   definirSusep(valor: string): void {
@@ -166,51 +188,54 @@ export class CotacoesComponent implements AfterViewChecked {
     if (normalizado !== valor) {
       this.susepInput?.writeValue(normalizado);
     }
+    if (normalizado === this.susep) {
+      return;
+    }
     this.susep = normalizado;
-    this.aplicarFiltros();
+    this.filtrar(ATRASO_DIGITACAO_MS);
   }
 
   definirSituacao(opcao: { value: string }): void {
-    this.situacao = opcao.value;
-    this.aplicarFiltros();
+    this.situacao = opcao.value as SituacaoFiltro;
+    this.filtrar();
   }
 
   definirPeriodo(periodo: Periodo | null): void {
     this.inicioPeriodo = periodo?.startDate ?? null;
     this.fimPeriodo = periodo?.endDate ?? null;
-    this.aplicarFiltros();
+    this.filtrar();
   }
 
   mudarPagina(pagina: number): void {
     this.pagina = pagina;
+    this.consultar();
   }
 
   mudarTamanho(tamanho: number | string): void {
     this.tamanhoPagina = Number(tamanho);
     this.pagina = 1;
+    this.consultar();
   }
 
   limpar(): void {
     this.tipoPeriodo = 'mes';
     this.mes = mesVigente();
     this.ano = String(new Date().getFullYear());
-    this.analista = '';
     this.cotacao = '';
     this.susep = '';
     this.situacao = 'TODAS';
     this.inicioPeriodo = null;
     this.fimPeriodo = null;
-    this.analistaInput?.writeValue('');
     this.cotacaoInput?.writeValue('');
     this.susepInput?.writeValue('');
     this.calendario?.clearDates();
-    this.aplicarFiltros();
+    this.filtrar();
   }
 
-  conteudoCsv(): string {
+  conteudoCsv(cotacoes: Cotacao[]): string {
     const cabecalho = COLUNAS.map((coluna) => coluna.title);
-    const linhas = this.filtradas.map((cotacao) => {
-      const linha = this.paraLinha(cotacao);
+    const linhas = cotacoes.map((cotacao) => {
+      const linha = paraLinha(cotacao);
       return [
         cotacao.numeroCotacao,
         linha.susep,
@@ -227,78 +252,142 @@ export class CotacoesComponent implements AfterViewChecked {
     return [cabecalho, ...linhas].map((campos) => campos.map(csv).join(';')).join('\n');
   }
 
+  /** Exporta todos os registros do filtro aplicado, percorrendo as páginas do BFF. */
   exportarCsv(): void {
-    const blob = new Blob([`\uFEFF${this.conteudoCsv()}`], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'cotacoes-premio-informado.csv';
-    link.click();
-    URL.revokeObjectURL(url);
+    const filtro = this.montarFiltro();
+    if (typeof filtro === 'string' || this.exportando() || this.totalItens() === 0) {
+      return;
+    }
+    this.exportando.set(true);
+    this.cotacoesService.consultarTodas(filtro).pipe(
+      finalize(() => this.exportando.set(false)),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: (cotacoes) => baixarCsv(this.conteudoCsv(cotacoes)),
+      error: (erro: unknown) => this.feedback.set(feedbackDeErro(erro, 'exportar as cotações')),
+    });
   }
 
-  private aplicarFiltros(): void {
-    const intervalo = this.intervalo();
-    this.filtradas = this.cotacoes.filter((cotacao) => this.corresponde(cotacao, intervalo));
-    this.linhas = this.filtradas.map((cotacao) => this.paraLinha(cotacao));
+  private filtrar(atraso = 0): void {
     this.pagina = 1;
+    this.consultar(atraso);
   }
 
-  private intervalo(): { inicio: Date; fim: Date } | null {
-    if (this.tipoPeriodo === 'mes') {
-      const ano = Number(this.ano);
-      const mes = Number(this.mes) - 1;
-      return {
-        inicio: new Date(ano, mes, 1, 0, 0, 0, 0),
-        fim: new Date(ano, mes + 1, 0, 23, 59, 59, 999),
-      };
+  private buscar(): Observable<unknown> {
+    const filtro = this.montarFiltro();
+    if (typeof filtro === 'string') {
+      this.limparResultado();
+      this.feedback.set({ titulo: 'Período inválido', descricao: filtro, variacao: 'attention', permiteNovaTentativa: false });
+      return EMPTY;
     }
-    if (!this.inicioPeriodo || !this.fimPeriodo) {
-      return null;
-    }
-    const inicio = new Date(this.inicioPeriodo);
-    inicio.setHours(0, 0, 0, 0);
-    const fim = new Date(this.fimPeriodo);
-    fim.setHours(23, 59, 59, 999);
-    return { inicio, fim };
+    this.feedback.set(null);
+    this.carregando.set(true);
+    return this.cotacoesService.consultar(filtro, this.pagina, this.tamanhoPagina).pipe(
+      tap((resultado) => {
+        this.linhas.set(resultado.cotacoes.map(paraLinha));
+        this.totalItens.set(resultado.total);
+      }),
+      catchError((erro: unknown) => {
+        this.limparResultado();
+        this.feedback.set(feedbackDeErro(erro, 'carregar as cotações'));
+        return EMPTY;
+      }),
+      finalize(() => this.carregando.set(false)),
+    );
   }
 
-  private corresponde(cotacao: Cotacao, intervalo: { inicio: Date; fim: Date } | null): boolean {
-    if (intervalo && (cotacao.ultimaMovimentacao < intervalo.inicio || cotacao.ultimaMovimentacao > intervalo.fim)) {
-      return false;
-    }
-    if (this.analista && !cotacao.analista.toLowerCase().includes(this.analista.trim().toLowerCase())) {
-      return false;
-    }
-    if (this.cotacao && !cotacao.numeroCotacao.includes(this.cotacao)) {
-      return false;
-    }
-    if (this.susep && !cotacao.susep.includes(this.susep.trim())) {
-      return false;
-    }
-    return this.situacao === 'TODAS' || cotacao.situacao === this.situacao;
+  private limparResultado(): void {
+    this.linhas.set([]);
+    this.totalItens.set(0);
   }
 
-  private paraLinha(cotacao: Cotacao) {
-    const ativa = cotacao.situacao === 'ATIVA';
+  /** Devolve o filtro para o BFF ou a mensagem que impede a consulta. */
+  private montarFiltro(): FiltroCotacoes | string {
+    const intervalo = this.intervalo();
+    if (typeof intervalo === 'string') {
+      return intervalo;
+    }
     return {
-      cotacao: { label: cotacao.numeroCotacao },
-      susep: cotacao.susep,
-      analista: cotacao.analista,
-      ultimaMovimentacao: formatarData(cotacao.ultimaMovimentacao),
-      situacao: {
-        texto: ativa ? 'Ativa' : 'Descartada',
-        icon: '',
-        color: ativa ? 'blue_seguros' : 'red',
-      },
-      movimentacoes: String(cotacao.movimentacoes),
-      oferta: cotacao.oferta,
-      original: formatarValor(cotacao.original),
-      informado: formatarValor(cotacao.informado),
-      desconto: formatarValor(cotacao.desconto),
+      dataInicio: intervalo.inicio,
+      dataFim: intervalo.fim,
+      numeroCotacao: this.cotacao,
+      susep: this.susep,
+      situacao: this.situacao,
     };
   }
 
+  private intervalo(): { inicio: Date; fim: Date } | string {
+    if (this.tipoPeriodo === 'mes') {
+      const ano = Number(this.ano);
+      const mes = Number(this.mes) - 1;
+      return { inicio: new Date(ano, mes, 1), fim: new Date(ano, mes + 1, 0) };
+    }
+    if (!this.inicioPeriodo || !this.fimPeriodo) {
+      return 'Informe a data de início e a data de fim do período.';
+    }
+    return validarPeriodo(this.inicioPeriodo, this.fimPeriodo);
+  }
+
+}
+
+export function validarPeriodo(inicioInformado: Date, fimInformado: Date): { inicio: Date; fim: Date } | string {
+  const inicio = new Date(inicioInformado.getFullYear(), inicioInformado.getMonth(), inicioInformado.getDate());
+  const fim = new Date(fimInformado.getFullYear(), fimInformado.getMonth(), fimInformado.getDate());
+  if (inicio > fim) {
+    return 'A data de início não pode ser maior que a data de fim.';
+  }
+  const limite = new Date(inicio);
+  limite.setMonth(limite.getMonth() + MESES_LIMITE_PERIODO);
+  if (fim >= limite) {
+    return 'O período não pode ser maior que 12 meses.';
+  }
+  return { inicio, fim };
+}
+
+function feedbackDeErro(erro: unknown, acao: string): Feedback {
+  if (erro instanceof HttpErrorResponse && erro.status === 400) {
+    const corpo = erro.error as { userMessage?: string; detail?: string } | null;
+    return {
+      titulo: 'Filtros inválidos',
+      descricao: corpo?.userMessage || corpo?.detail || 'Revise os filtros informados e tente novamente.',
+      variacao: 'attention',
+      permiteNovaTentativa: false,
+    };
+  }
+  if (erro instanceof HttpErrorResponse && erro.status === 403) {
+    return {
+      titulo: 'Acesso negado',
+      descricao: 'Você não tem permissão para consultar as cotações do prêmio informado.',
+      variacao: 'error',
+      permiteNovaTentativa: false,
+    };
+  }
+  return {
+    titulo: `Não foi possível ${acao}`,
+    descricao: 'O serviço está indisponível ou não respondeu a tempo. Tente novamente em instantes.',
+    variacao: 'error',
+    permiteNovaTentativa: true,
+  };
+}
+
+function paraLinha(cotacao: Cotacao) {
+  const ativa = cotacao.situacao === 'ATIVA';
+  return {
+    cotacao: { label: cotacao.numeroCotacao },
+    susep: cotacao.susep,
+    analista: cotacao.analista,
+    ultimaMovimentacao: formatarData(cotacao.ultimaMovimentacao),
+    situacao: {
+      texto: ativa ? 'Ativa' : 'Descartada',
+      icon: '',
+      color: ativa ? 'blue_seguros' : 'red',
+    },
+    movimentacoes: String(cotacao.movimentacoes),
+    oferta: cotacao.oferta,
+    original: formatarValor(cotacao.original),
+    informado: formatarValor(cotacao.informado),
+    desconto: formatarValor(cotacao.desconto),
+  };
 }
 
 function rotuloPerfil(papel: string | undefined): string {
@@ -328,31 +417,10 @@ function mesVigente(): string {
   return String(new Date().getMonth() + 1).padStart(2, '0');
 }
 
-function dataDoMesVigente(): Date {
-  const agora = new Date();
-  return new Date(agora.getFullYear(), agora.getMonth(), 8, 15, 55, 0, 0);
-}
-
-function criarCotacoes(): Cotacao[] {
-  const movimentacao = dataDoMesVigente();
-  const ativa: Omit<Cotacao, 'situacao' | 'oferta' | 'original' | 'informado' | 'desconto'> = {
-    numeroCotacao: '2026100620',
-    susep: '24630F',
-    analista: 'F234567',
-    ultimaMovimentacao: movimentacao,
-    movimentacoes: 1,
-  };
-  const valores = { original: 3849.57, informado: 3849.57, desconto: 467.1 };
-  return [
-    { ...ativa, situacao: 'ATIVA', oferta: 'Porto Seguro Auto', ...valores },
-    { ...ativa, situacao: 'DESCARTADA', oferta: 'Itaú Seguros Auto', original: null, informado: null, desconto: null },
-    { ...ativa, situacao: 'ATIVA', oferta: 'Porto Seguro Auto', ...valores },
-    { ...ativa, situacao: 'ATIVA', oferta: 'Porto Seguro Auto', ...valores },
-    { ...ativa, situacao: 'ATIVA', oferta: 'Porto Seguro Auto', ...valores },
-  ];
-}
-
-function formatarData(data: Date): string {
+function formatarData(data: Date | null): string {
+  if (!data || Number.isNaN(data.getTime())) {
+    return '-';
+  }
   const dia = String(data.getDate()).padStart(2, '0');
   const mes = String(data.getMonth() + 1).padStart(2, '0');
   const hora = String(data.getHours()).padStart(2, '0');
@@ -372,4 +440,14 @@ function csv(campo: string): string {
     return `"${campo.replaceAll('"', '""')}"`;
   }
   return campo;
+}
+
+function baixarCsv(conteudo: string): void {
+  const blob = new Blob([`﻿${conteudo}`], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'cotacoes-premio-informado.csv';
+  link.click();
+  URL.revokeObjectURL(url);
 }
