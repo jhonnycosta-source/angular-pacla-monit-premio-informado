@@ -122,21 +122,32 @@
       />
     </div>
 
-    <!-- O porto-notification só aplica a cor no ngOnInit: o @for recria o componente a cada mensagem. -->
-    @for (aviso of feedback() ? [feedback()!] : []; track aviso) {
+    <!-- O porto-notification só aplica a cor no ngOnInit: um bloco por variação recria o componente ao trocar a cor. -->
+    @if (feedback(); as aviso) {
       <div class="cotacoes__feedback" role="alert">
-        <porto-notification
-          type="stroke"
-          [variation]="aviso.variacao"
-          [title]="aviso.titulo"
-          [description]="aviso.descricao"
-          [open]="true"
-          [close]="false"
-        >
-          @if (aviso.permiteNovaTentativa) {
-            <a textlink class="cotacoes__tentar" href="" (click)="$event.preventDefault(); consultar()">Tentar novamente</a>
-          }
-        </porto-notification>
+        @if (aviso.variacao === 'error') {
+          <porto-notification
+            type="stroke"
+            variation="error"
+            [title]="aviso.titulo"
+            [description]="aviso.descricao"
+            [open]="true"
+            [close]="false"
+          >
+            @if (aviso.permiteNovaTentativa) {
+              <a textlink class="cotacoes__tentar" href="" (click)="$event.preventDefault(); consultar()">Tentar novamente</a>
+            }
+          </porto-notification>
+        } @else {
+          <porto-notification
+            type="stroke"
+            variation="attention"
+            [title]="aviso.titulo"
+            [description]="aviso.descricao"
+            [open]="true"
+            [close]="false"
+          />
+        }
       </div>
     }
 
